@@ -13,10 +13,12 @@
 #     hbbr 黑白名单按 IPv4 形态匹配（#748）、aarch64-musl 交叉编译支持、RegisterPk 拒绝落日志
 #   - s6-overlay 启动框架 + hbbs / hbbr / api / key-secret 等服务定义（api 服务就是 cd /app && ./apimain）
 #   - /ip2region_v4.xdb（多中继按运营商选择用，单中继时不生效）
+#   - v1.3.0 底座（2026-11-20）额外带来：hbbs 查询共享 ID / 登录校验用的 API 地址可配置（-a/--api-addr 或
+#     环境变量 API_ADDR，默认值仍是 http://127.0.0.1:21114，对我们零影响；上游 fix #5）
 #   - tzdata、HEALTHCHECK、VOLUME /data、VOLUME /app/data、EXPOSE、ENTRYPOINT ["/init"]
 #
 # 我们只做一件事：用自己 CI 编译的 release/ 覆盖 /app（apimain + resources + conf + docs）
-FROM alonginwind/rustdesk-server-s6:v1.2.9
+FROM alonginwind/rustdesk-server-s6:v1.3.0
 
 ARG BUILDARCH
 
