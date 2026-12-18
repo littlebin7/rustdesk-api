@@ -95,10 +95,11 @@ displaying data.Frontend code is available at [rustdesk-api-web](https://github.
 3. Each user can have multiple address books, which can also be shared with other users.
 4. Groups can be customized for easy management. Currently, two types are supported: `shared group` and `regular group`.
 5. You can directly launch the client or open the web client for convenience; you can also share it with guests, who can remotely access the device via the web client.
-6. OAuth support: Currently, `GitHub`, `Google` and `OIDC`  are supported. You need to create an `OAuth App` and configure it in
+6. OAuth support: Currently, `GitHub`, `Google`, `Linux.do` and `OIDC`  are supported. You need to create an `OAuth App` and configure it in
    the admin panel.
-    - For `Google` and `Github`, you don't need to fill the `Issuer` and `Scpoes`
+    - For `Google`, `Github` and `Linux.do`, you don't need to fill the `Issuer` and `Scpoes`
     - For `OIDC`, you must set the `Issuer`. And `Scopes` is optional which default is `openid,email,profile`, please make sure this `Oauth App` can access `sub`, `email` and `preferred_username`
+    - `Linux.do` uses the site's `connect` endpoints. If your server cannot reach `connect.linux.do` (e.g. a mainland China VPS), switch the token/userinfo endpoints to the official backup domain `connect.linuxdo.org`; see the `LINUXDO` keys below.
     - Create a `GitHub OAuth App`
       at `Settings` -> `Developer settings` -> `OAuth Apps` -> `New OAuth App` [here](https://github.com/settings/developers).
     - Set the `Authorization callback URL` to `http://<your server[:port]>/api/oidc/callback`,
@@ -197,6 +198,10 @@ The table below does not list all configurations. Please refer to the configurat
 | ---- PROXY -----                                       | ---------------                                                                                                                                     | ----------                    |
 | RUSTDESK_API_PROXY_ENABLE                              | proxy_enable :`false`, `true`                                                                                                                       | `false`                       |
 | RUSTDESK_API_PROXY_HOST                                | proxy_host                                                                                                                                          | `http://127.0.0.1:1080`       |
+| ---- LINUXDO -----                                     | ---------------                                                                                                                                     | ----------                    |
+| RUSTDESK_API_LINUXDO_AUTH_URL                          | Linux.do authorization endpoint; empty uses the built-in `https://connect.linux.do/oauth2/authorize`                                              |                               |
+| RUSTDESK_API_LINUXDO_TOKEN_URL                         | Linux.do token endpoint; empty uses the built-in `https://connect.linux.do/oauth2/token`. Servers in mainland China should use `https://connect.linuxdo.org/oauth2/token` |                               |
+| RUSTDESK_API_LINUXDO_USERINFO_URL                      | Linux.do userinfo endpoint; empty uses the built-in `https://connect.linux.do/api/user`. Servers in mainland China should use `https://connect.linuxdo.org/api/user` |                               |
 | ----JWT----                                            | --------                                                                                                                                            | --------                      |
 | RUSTDESK_API_JWT_KEY                                   | Custom JWT KEY, if empty JWT is not enabled.<br/>If `MUST_LOGIN` from `lejianwen/rustdesk-server` is not used, it is recommended to leave it empty. |                               |
 | RUSTDESK_API_JWT_EXPIRE_DURATION                       | JWT expire duration                                                                                                                                 | `168h`                        |
@@ -320,6 +325,24 @@ Download the release from [release](https://github.com/lejianwen/rustdesk-api/re
 - [Connection Timeout](https://github.com/lejianwen/rustdesk-api/issues/92)
 - [Change client ID](https://github.com/abdullah-erturk/RustDesk-ID-Changer)
 - [Web client source](https://hub.docker.com/r/keyurbhole/flutter_web_desk)
+
+### Web Admin flickering / Web Client black screen on Windows
+
+On some Windows machines, opening Web Admin in Chrome makes the page flicker, after which the Web Client console reports `Falling back to CPU-only rendering. WebGL support not detected` and the remote screen stays black.
+
+This is a browser/driver compatibility issue and has nothing to do with the API server: Chrome's GPU rasterization path can crash the GPU process while rendering a complex page such as Web Admin, after which Chrome falls back to software rendering for the whole browser, and the Web Client (which relies on WebGL) stops working.
+
+You can confirm it as follows:
+
+- Open `chrome://gpu` before and after visiting Web Admin; `WebGL`, `Rasterization`, etc. switch from `Hardware accelerated` to `Software only` / `Disabled`;
+- Fully quitting and restarting Chrome restores normal operation; Chrome on Linux is usually unaffected.
+
+Workarounds (either one):
+
+1. Update your graphics driver;
+2. Open `chrome://flags` in Chrome, search for `GPU rasterization`, set it to `Disabled`, then click Relaunch. This applies to every entry point, including pinned taskbar icons. If that option is not available in your version, append the `--disable-gpu-rasterization` flag to the end of your Chrome shortcut's Target field instead (leave a space before the flag).
+
+Disabling GPU rasterization has little impact on table-heavy pages such as Web Admin, and WebGL plus video decoding in the Web Client still use hardware acceleration.
 
 ## Acknowledgements
 

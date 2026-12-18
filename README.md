@@ -98,9 +98,10 @@
 
 3. 每个用户可以多个地址簿，也可以将地址簿共享给其他用户
 4. 分组可以自定义，方便管理，暂时支持两种类型: `共享组` 和 `普通组`
-5. Oauth,支持了`Github`, `Google` 以及 `OIDC`, 需要创建一个`OAuth App`，然后配置到后台
-    - 对于`Google` 和 `Github`, `Issuer` 和 `Scopes`不需要填写.
+5. Oauth,支持了`Github`, `Google`, `Linux.do` 以及 `OIDC`, 需要创建一个`OAuth App`，然后配置到后台
+    - 对于`Google`, `Github` 和 `Linux.do`, `Issuer` 和 `Scopes`不需要填写.
     - 对于`OIDC`, `Issuer`是必须的。`Scopes`是可选的，默认为 `openid,profile,email`. 确保可以获取 `sub`,`email` 和`preferred_username`
+    - `Linux.do` 走站内的 `connect` 授权；国内 VPS 无法访问 `connect.linux.do` 时，可把 token/userinfo 端点切到官方备用域名 `connect.linuxdo.org`，配置或环境变量见下方 `LINUXDO配置`
     - `github oauth app`在`Settings`->`Developer settings`->`OAuth Apps`->`New OAuth App`
       中创建,地址 [https://github.com/settings/developers](https://github.com/settings/developers)
     - `Authorization callback URL`填写`http://<your server[:port]>/api/oidc/callback`
@@ -193,6 +194,10 @@
 | ----PROXY配置-----                                       | ----------                                                                     | ----------                   |
 | RUSTDESK_API_PROXY_ENABLE                              | 是否启用代理:`false`, `true`                                                         | `false`                      |
 | RUSTDESK_API_PROXY_HOST                                | 代理地址                                                                           | `http://127.0.0.1:1080`      |
+| ----LINUXDO配置-----                                     | ----------                                                                     | ----------                   |
+| RUSTDESK_API_LINUXDO_AUTH_URL                          | Linux.do 授权端点，留空使用内置 `https://connect.linux.do/oauth2/authorize`                 |                              |
+| RUSTDESK_API_LINUXDO_TOKEN_URL                         | Linux.do token 端点，留空使用内置 `https://connect.linux.do/oauth2/token`；国内 VPS 建议填 `https://connect.linuxdo.org/oauth2/token` |                              |
+| RUSTDESK_API_LINUXDO_USERINFO_URL                      | Linux.do 用户信息端点，留空使用内置 `https://connect.linux.do/api/user`；国内 VPS 建议填 `https://connect.linuxdo.org/api/user` |                              |
 | ----JWT配置----                                          | --------                                                                       | --------                     |
 | RUSTDESK_API_JWT_KEY                                   | 自定义JWT KEY,为空则不启用JWT<br/>如果没使用`lejianwen/rustdesk-server`中的`MUST_LOGIN`，建议设置为空 |                              |
 | RUSTDESK_API_JWT_EXPIRE_DURATION                       | JWT有效时间                                                                        | `168h`                       |
@@ -313,6 +318,24 @@
 - [WIKI](https://github.com/lejianwen/rustdesk-api/wiki)
 - [链接超时问题](https://github.com/lejianwen/rustdesk-api/issues/92)
 - [修改客户端ID](https://github.com/abdullah-erturk/RustDesk-ID-Changer)
+
+### Windows 上后台页面闪烁 / WebClient 黑屏
+
+在部分 Windows 电脑上，用 Chrome 打开 Web Admin 后页面会闪烁，之后 WebClient 控制台报 `Falling back to CPU-only rendering. WebGL support not detected`，远程画面黑屏。
+
+这是浏览器与显卡驱动的兼容性问题，与 API 服务端无关：Chrome 的 GPU 栅格化路径在渲染 Web Admin 这类复杂页面时可能导致 GPU 进程崩溃，Chrome 随后把整个浏览器降级为软件渲染，依赖 WebGL 的 WebClient 因此无法工作。
+
+可通过以下现象确认：
+
+- 访问后台前后分别打开 `chrome://gpu`，访问后 `WebGL`、`Rasterization` 等状态会从 `Hardware accelerated` 变为 `Software only` / `Disabled`；
+- 完全退出并重启 Chrome 后恢复正常；Linux 上的 Chrome 通常不受影响。
+
+解决办法（任选其一）：
+
+1. 更新显卡驱动；
+2. 在 Chrome 地址栏打开 `chrome://flags`，搜索 `GPU rasterization` 并设为 `Disabled`，然后点击重启浏览器。该设置对所有启动入口（包括任务栏固定图标）生效；若当前版本没有该选项，可在 Chrome 快捷方式的目标末尾追加启动参数 `--disable-gpu-rasterization`（注意参数前留一个空格）。
+
+关闭 GPU 栅格化对 Web Admin 这类表格页面的性能影响很小，WebClient 的 WebGL 与视频解码仍然使用硬件加速。
 
 
 ## 鸣谢
