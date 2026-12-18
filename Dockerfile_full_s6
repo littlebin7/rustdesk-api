@@ -15,10 +15,12 @@
 #   - /ip2region_v4.xdb（多中继按运营商选择用，单中继时不生效）
 #   - v1.3.0 底座（2026-11-20）额外带来：hbbs 查询共享 ID / 登录校验用的 API 地址可配置（-a/--api-addr 或
 #     环境变量 API_ADDR，默认值仍是 http://127.0.0.1:21114，对我们零影响；上游 fix #5）
+#   - v1.3.1 底座（2026-12-04）额外带来：转发给被控端的 relay 请求剥掉请求方自带的 token / control_permissions /
+#     controlled_context（安全修复 d92bea3）、hbb_common 更新；镜像内嵌的上游 API 随之变为对应版本
 #   - tzdata、HEALTHCHECK、VOLUME /data、VOLUME /app/data、EXPOSE、ENTRYPOINT ["/init"]
 #
 # 我们只做一件事：用自己 CI 编译的 release/ 覆盖 /app（apimain + resources + conf + docs）
-FROM alonginwind/rustdesk-server-s6:v1.3.0
+FROM alonginwind/rustdesk-server-s6:v1.3.1
 
 ARG BUILDARCH
 
